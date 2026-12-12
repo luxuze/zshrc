@@ -199,7 +199,30 @@ EOF
 
 
 function x.awake {
-  caffeinate -d -t 99999999999999
+  local time_spec=$1
+  local timeout=99999999999999
+
+  if [[ $# -ge 1 ]]; then
+    local number="${time_spec%[smhdw]}"
+    local unit="${time_spec: -1:1}"
+    [[ "$unit" =~ ^[smhdw]$ ]] || unit="s"
+    [[ "$number" =~ ^[0-9]+$ ]] || { echo "Usage: x.awake [time]  (e.g., x.awake 2h, 30m, 90s; omit time to stay awake forever)"; return 1; }
+
+    local seconds=$number
+    [[ "$unit" == "m" ]] && seconds=$((number * 60))
+    [[ "$unit" == "h" ]] && seconds=$((number * 3600))
+    [[ "$unit" == "d" ]] && seconds=$((number * 86400))
+    [[ "$unit" == "w" ]] && seconds=$((number * 604800))
+    timeout=$seconds
+  fi
+
+  if [[ "$timeout" == "99999999999999" ]]; then
+    echo "☕ Keeping awake until Ctrl-C (caffeinate -dimsu)"
+  else
+    echo "☕ Keeping awake for ${time_spec} (caffeinate -dimsu -t ${timeout})"
+  fi
+
+  caffeinate -dimsu -t "$timeout"
 }
 
 
